@@ -87,3 +87,11 @@ def test_long_decimal_can_split_at_the_matching_window() -> None:
         ("decimal", text),
         ("cardinal", "one"),
     ]
+
+
+def test_punctuation_separates_number_matches() -> None:
+    matches = find_numbers("one; hundred")
+    assert [(match.number, match.start, match.end) for match in matches] == [
+        (1, 0, 3),
+        (100, 5, 12),
+    ]
