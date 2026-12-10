@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from decimal import Decimal
-from typing import NoReturn
+from typing import NoReturn, Protocol
 
 from . import __version__
 from ._errors import WordsNumError
@@ -30,8 +31,17 @@ Errors go to stderr and the exit status is 1.
 """
 
 
+class _Writer(Protocol):
+    def write(self, text: str, /) -> object: ...
+
+
 class _Parser(argparse.ArgumentParser):
     """An argument parser whose usage errors exit with status 1, like every other error."""
+
+    def _print_message(self, message: str | None, file: _Writer | None = None) -> None:
+        # Let the entry point handle a closed pipe instead of swallowing the write error.
+        if message:
+            (sys.stderr if file is None else file).write(message)
 
     def error(self, _message: str) -> NoReturn:
         self.print_usage(sys.stderr)
@@ -139,8 +149,7 @@ def _run_say(args: argparse.Namespace) -> None:
     print(num_to_words(number, ordinal=args.ordinal, british=args.british))
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the command line tool and return its exit status (0 on success, 1 on error)."""
+def _main(argv: Sequence[str] | None) -> int:
     args = _build_parser().parse_args(argv)
     handlers = {"parse": _run_parse, "find": _run_find, "say": _run_say}
     try:
@@ -149,6 +158,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"wordsnum: error: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command line tool and return its exit status (0 on success, 1 on error)."""
+    try:
+        try:
+            return _main(argv)
+        finally:
+            sys.stdout.flush()
+    except BrokenPipeError:
+        # Keep interpreter shutdown from retrying a failed flush on the same pipe.
+        try:
+            fd = sys.stdout.fileno()
+            with open(os.devnull, "wb") as sink:
+                os.dup2(sink.fileno(), fd)
+        except (OSError, ValueError):
+            pass
+        return 1
 
 
 if __name__ == "__main__":

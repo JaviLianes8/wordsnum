@@ -145,6 +145,8 @@ These are rejected rather than guessed:
 
 ## Command line
 
+If the downstream pipe closes early, the command exits with status 1 without a traceback.
+
 ```
 wordsnum parse WORDS... [--strict] [--exact] [--json]
 wordsnum find [--text TEXT] [--exact] [--json]     # reads stdin without --text

@@ -93,6 +93,8 @@ Both subclass `WordsNumError`, which subclasses `ValueError`.
 
 ## Command line
 
+If the downstream pipe closes early, the command exits with status 1 without a traceback.
+
 ```
 wordsnum parse two thousand and twenty-one        # 2021
 wordsnum parse three quarters --exact             # 3/4
