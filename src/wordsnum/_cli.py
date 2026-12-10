@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import os
+import stat
 import sys
 from collections.abc import Sequence
 from decimal import Decimal
@@ -160,6 +162,18 @@ def _main(argv: Sequence[str] | None) -> int:
     return 0
 
 
+def _closed_pipe(error: OSError) -> bool:
+    if isinstance(error, BrokenPipeError):
+        return True
+    if os.name != "nt" or error.errno != errno.EINVAL:
+        return False
+    try:
+        # Windows can report EINVAL rather than EPIPE for a pipe without readers.
+        return stat.S_ISFIFO(os.fstat(sys.stdout.fileno()).st_mode)
+    except (OSError, ValueError):
+        return False
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line tool and return its exit status (0 on success, 1 on error)."""
     try:
@@ -167,7 +181,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _main(argv)
         finally:
             sys.stdout.flush()
-    except BrokenPipeError:
+    except OSError as error:
+        if not _closed_pipe(error):
+            raise
         # Keep interpreter shutdown from retrying a failed flush on the same pipe.
         try:
             fd = sys.stdout.fileno()
