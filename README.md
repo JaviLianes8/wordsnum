@@ -1,5 +1,7 @@
 # wordsnum
 
+[![Lianes8 Certified](https://lianes8studio.com/certified/lianes8-certified-badge.svg)](https://lianes8studio.com/certified)
+
 Parse spelled-out English numbers into int or float, fully typed and dependency-free.
 
 ## Install
