@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from decimal import Decimal
 from typing import NoReturn
 
 from . import __version__
@@ -74,23 +75,35 @@ def _add_output_flags(command: argparse.ArgumentParser) -> None:
     command.add_argument("--json", action="store_true", help="print JSON objects")
 
 
+def _integer(value: int) -> str:
+    return str(Decimal(value))
+
+
 def _value(match: ParsedNumber, *, exact: bool) -> str:
-    if not exact or match.kind in ("cardinal", "ordinal"):
+    if match.kind in ("cardinal", "ordinal"):
+        return _integer(match.value.numerator)
+    if not exact:
         return str(match.number)
     if match.kind == "decimal":
         return str(match.to_decimal())
-    return str(match.value)
+    numerator = _integer(match.value.numerator)
+    denominator = match.value.denominator
+    return numerator if denominator == 1 else f"{numerator}/{_integer(denominator)}"
 
 
-def _record(match: ParsedNumber, *, exact: bool) -> dict[str, object]:
-    return {
-        "value": match.number,
-        "exact": _value(match, exact=True),
-        "kind": match.kind,
-        "text": match.text,
-        "start": match.start,
-        "end": match.end,
-    }
+def _record(match: ParsedNumber) -> str:
+    value = _value(match, exact=False)
+    fields = json.dumps(
+        {
+            "exact": _value(match, exact=True),
+            "kind": match.kind,
+            "text": match.text,
+            "start": match.start,
+            "end": match.end,
+        }
+    )
+    # Write the value as a JSON number without converting the large int through str().
+    return '{"value": ' + value + ", " + fields[1:]
 
 
 def _run_parse(args: argparse.Namespace) -> None:
@@ -103,7 +116,7 @@ def _run_parse(args: argparse.Namespace) -> None:
     for line in lines:
         match = parse(line, strict=args.strict)
         if args.json:
-            print(json.dumps(_record(match, exact=args.exact)))
+            print(_record(match))
         else:
             print(_value(match, exact=args.exact))
 
@@ -112,7 +125,7 @@ def _run_find(args: argparse.Namespace) -> None:
     text = args.text if args.text is not None else sys.stdin.read()
     matches = find_numbers(text)
     if args.json:
-        print(json.dumps([_record(match, exact=args.exact) for match in matches]))
+        print("[" + ", ".join(_record(match) for match in matches) + "]")
         return
     for match in matches:
         print(f"{match.start}\t{match.end}\t{_value(match, exact=args.exact)}\t{match.text}")

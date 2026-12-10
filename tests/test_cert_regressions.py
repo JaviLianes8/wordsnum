@@ -69,6 +69,8 @@ def test_numeric_tokens_under_minimum_integer_conversion_limit() -> None:
 import sys
 from decimal import Decimal
 from fractions import Fraction
+import contextlib, io, json
+from wordsnum._cli import main
 from wordsnum import parse, find_numbers, words_to_decimal
 assert sys.get_int_max_str_digits() == 640
 for length in (640, 641, 1000):
@@ -81,6 +83,31 @@ assert parse(text).kind == 'ordinal'
 dec = '1' * 641 + '.5'
 assert words_to_decimal(dec) == Decimal(dec)
 assert parse(dec).value == Fraction(2 * ((10**641 - 1) // 9) + 1, 2)
+
+def cli(*args):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        assert main(args) == 0, err.getvalue()
+    assert not err.getvalue()
+    assert sys.get_int_max_str_digits() == 640
+    return out.getvalue()
+
+big = '1' * 641
+for flags in ([], ['--exact'], ['--json'], ['--exact', '--json']):
+    output = cli('parse', big, *flags)
+    if '--json' in flags:
+        data = json.loads(output, parse_int=Decimal)
+        assert data['value'] == Decimal(big)
+        assert type(data['value']) is Decimal
+        assert data['exact'] == big
+    else:
+        assert output == big + '\\n'
+assert cli('find', '--text', 'x ' + big) == '2\\t643\\t' + big + '\\t' + big + '\\n'
+found = json.loads(cli('find', '--text', big, '--json'), parse_int=Decimal)
+assert found[0]['value'] == Decimal(big)
+fraction = Fraction((10**641 - 1) // 9, 3)
+assert cli('parse', big, 'thirds', '--exact') == str(Decimal(fraction.numerator)) + '/3\\n'
+
 """,
         ],
         capture_output=True,

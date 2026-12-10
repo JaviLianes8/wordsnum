@@ -9,6 +9,9 @@ All notable changes to this project are documented here. The format follows
 ## [1.0.0] - 2026-12-10
 
 - Stabilize the English parser, exact conversions, source spans and integer speller.
+- Find the longest valid match within the 160-token window.
+- Preserve large number parsing and command output under Python's minimum integer
+  string conversion limit.
 - Error messages no longer quote unrecognized input. Use the exception fields to inspect it.
 
 ## [0.2.0]
