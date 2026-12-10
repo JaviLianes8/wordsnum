@@ -70,3 +70,27 @@ def test_unrelated_invalid_argument_is_not_hidden(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr("sys.stdout", InvalidWriter())
     with pytest.raises(OSError, match="unrelated write error"):
         main(["say", "2"])
+
+
+@pytest.mark.parametrize("source", ["stdin", "stderr"])
+def test_other_stream_errors_leave_healthy_stdout_pipe_open(
+    source: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class InvalidReader(io.StringIO):
+        def read(self, size: int | None = -1, /) -> str:
+            raise OSError(errno.EINVAL, "unrelated read error")
+
+    read, write = os.pipe()
+    with os.fdopen(read, "r") as reader, os.fdopen(write, "w") as writer:
+        monkeypatch.setattr("sys.stdout", writer)
+        if source == "stdin":
+            monkeypatch.setattr("sys.stdin", InvalidReader())
+            args = ["parse"]
+        else:
+            monkeypatch.setattr("sys.stderr", InvalidWriter())
+            args = ["invalid-command"]
+        with pytest.raises(OSError, match="unrelated"):
+            main(args)
+        writer.write("still open\n")
+        writer.flush()
+        assert reader.readline() == "still open\n"

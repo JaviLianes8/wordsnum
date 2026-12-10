@@ -8,7 +8,7 @@ import json
 import os
 import stat
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from decimal import Decimal
 from typing import NoReturn, Protocol
 
@@ -43,7 +43,11 @@ class _Parser(argparse.ArgumentParser):
     def _print_message(self, message: str | None, file: _Writer | None = None) -> None:
         # Let the entry point handle a closed pipe instead of swallowing the write error.
         if message:
-            (sys.stderr if file is None else file).write(message)
+            stream = sys.stderr if file is None else file
+            if stream is sys.stdout:
+                _stdout(lambda: stream.write(message))
+            else:
+                stream.write(message)
 
     def error(self, _message: str) -> NoReturn:
         self.print_usage(sys.stderr)
@@ -128,19 +132,19 @@ def _run_parse(args: argparse.Namespace) -> None:
     for line in lines:
         match = parse(line, strict=args.strict)
         if args.json:
-            print(_record(match))
+            _emit(_record(match))
         else:
-            print(_value(match, exact=args.exact))
+            _emit(_value(match, exact=args.exact))
 
 
 def _run_find(args: argparse.Namespace) -> None:
     text = args.text if args.text is not None else sys.stdin.read()
     matches = find_numbers(text)
     if args.json:
-        print("[" + ", ".join(_record(match) for match in matches) + "]")
+        _emit("[" + ", ".join(_record(match) for match in matches) + "]")
         return
     for match in matches:
-        print(f"{match.start}\t{match.end}\t{_value(match, exact=args.exact)}\t{match.text}")
+        _emit(f"{match.start}\t{match.end}\t{_value(match, exact=args.exact)}\t{match.text}")
 
 
 def _run_say(args: argparse.Namespace) -> None:
@@ -148,7 +152,7 @@ def _run_say(args: argparse.Namespace) -> None:
         number = int(args.number.replace(",", "").replace("_", ""))
     except ValueError:
         raise ValueError("not an integer") from None
-    print(num_to_words(number, ordinal=args.ordinal, british=args.british))
+    _emit(num_to_words(number, ordinal=args.ordinal, british=args.british))
 
 
 def _main(argv: Sequence[str] | None) -> int:
@@ -174,13 +178,13 @@ def _closed_pipe(error: OSError) -> bool:
         return False
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the command line tool and return its exit status (0 on success, 1 on error)."""
+class _ClosedOutput(Exception):
+    """The reader of stdout has closed the pipe."""
+
+
+def _stdout(operation: Callable[[], object]) -> None:
     try:
-        try:
-            return _main(argv)
-        finally:
-            sys.stdout.flush()
+        operation()
     except OSError as error:
         if not _closed_pipe(error):
             raise
@@ -191,6 +195,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                 os.dup2(sink.fileno(), fd)
         except (OSError, ValueError):
             pass
+        raise _ClosedOutput from None
+
+
+def _emit(line: str) -> None:
+    _stdout(lambda: print(line))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command line tool and return its exit status (0 on success, 1 on error)."""
+    try:
+        try:
+            return _main(argv)
+        finally:
+            _stdout(sys.stdout.flush)
+    except _ClosedOutput:
         return 1
 
 
