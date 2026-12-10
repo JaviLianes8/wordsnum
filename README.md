@@ -69,8 +69,9 @@ two directions round-trip.
 ### Strict and lenient
 
 By default case, extra spaces, hyphens and commas are tolerated. `strict=True` accepts
-only the canonical spelling (lowercase, single spaces, `twenty-one` hyphenated, no
-commas). Neither mode guesses typos: `"fourty"` is always an error.
+lowercase words and single spaces, with hyphens in compounds such as `twenty-one`.
+It also accepts valid variants such as `hundred`, `negative five`, `point five`, and
+well-formed digit groups such as `2,500`. Neither mode guesses typos: `"fourty"` is always an error.
 
 ### Errors that point at the problem
 
@@ -85,12 +86,14 @@ except UnknownWordError as error:
 try:
     words_to_num("one thousand one million")
 except MisplacedWordError as error:
-    print(error)  # scale words must get smaller from left to right: 'million' at position 17
+    print(error)  # scale words must get smaller from left to right at position 17
 ```
 
 Both subclass `WordsNumError`, which subclasses `ValueError`.
 
 ## Command line
+
+If the downstream pipe closes early, the command exits with status 1 without a traceback.
 
 ```
 wordsnum parse two thousand and twenty-one        # 2021
@@ -100,28 +103,29 @@ echo "I owe you twenty-one pounds" | wordsnum find
 wordsnum say 21 --ordinal                         # twenty-first
 ```
 
+With `--json`, decimals and fractions still need a numeric `value` that fits a finite
+float, even with `--exact`. Use `--exact` without `--json` for larger values.
+
 Run `wordsnum --help` for every option. Errors go to stderr with exit status 1.
 
-See [GUIDE.md](GUIDE.md) for the full grammar and the list of unsupported forms.
+See [GUIDE.md](https://github.com/JaviLianes8/wordsnum/blob/main/GUIDE.md) for the full grammar and the list of unsupported forms.
 
 ## Why
 
-Turning words back into numbers is the reverse of spelling them out, and the existing
-options are thin. `word2number` has not seen a release since 2017, ships no type hints,
-and mishandles several common phrasings. `numerizer` is a port of a Ruby gem, is
-untyped, and returns strings rather than numbers. `text2num` is maintained but builds
-on a Rust extension, which is a heavy dependency for a small parsing job.
-
-`wordsnum` is a small, pure-Python parser with zero runtime dependencies, a `py.typed`
-marker, a clean `mypy --strict` build, a real grammar that rejects malformed input
-instead of summing words, and exact results when you need them.
+Use wordsnum when English number phrases arrive as text but the rest of the
+program needs numbers. Unlike Python's `int()` and `float()`, it handles words such
+as "twenty-one" and "three quarters". It can preserve fractions exactly, and
+`find_numbers` reports where each match occurred. It is not a general language or
+multilingual parser.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/JaviLianes8/wordsnum/blob/main/LICENSE).
 
 ## Links
 
 - Website: https://lianes8studio.com
 - GitHub: https://github.com/JaviLianes8
 - LinkedIn: https://www.linkedin.com/in/jlianes/
+
+[Release history](https://github.com/JaviLianes8/wordsnum/blob/main/CHANGELOG.md)

@@ -78,7 +78,7 @@ def test_ordinals(text: str, expected: int | None) -> None:
     if expected is None:
         assert result.kind == "fraction"
         return
-    assert (result.value, result.kind, result.number) == (expected, "ordinal", expected)
+    assert (result.value, result.kind, result.number) == (Fraction(expected), "ordinal", expected)
 
 
 @pytest.mark.parametrize("text", ["11st", "2th", "21th", "13rd"])
@@ -155,3 +155,13 @@ def test_values_too_large_for_a_float_raise_a_words_num_error() -> None:
     with pytest.raises(WordsNumError, match="too large"):
         words_to_num(huge)
     assert words_to_fraction(huge) == (Fraction("9" * 300) + Fraction(1, 2)) * 10**63
+
+
+def test_whole_fraction_is_not_a_valid_mixed_number_tail() -> None:
+    fraction = parse("two halves")
+    assert (fraction.value, fraction.kind) == (Fraction(1), "fraction")
+
+    with pytest.raises(MisplacedWordError) as caught:
+        parse("one and two halves")
+    error = caught.value
+    assert (error.word, error.start, error.end) == ("and", 4, 7)

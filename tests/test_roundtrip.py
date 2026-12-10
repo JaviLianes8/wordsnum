@@ -30,14 +30,14 @@ def test_oracle_cardinals_parse_back_exactly_in_strict_mode(british: bool) -> No
     for number in _ints(1):
         words = spell(number, british=british)
         result = parse(words, strict=True)
-        assert (result.value, result.kind) == (number, "cardinal"), words
+        assert (result.value, result.kind) == (Fraction(number), "cardinal"), words
 
 
 def test_oracle_ordinals_parse_back_exactly_in_strict_mode() -> None:
     for number in _ints(2):
         words = ordinalize(spell(number))
         result = parse(words, strict=True)
-        assert (result.value, result.kind) == (number, "ordinal"), words
+        assert (result.value, result.kind) == (Fraction(number), "ordinal"), words
 
 
 def test_negative_oracle_cardinals_parse_back() -> None:
@@ -77,7 +77,7 @@ def test_num_to_words_round_trips_through_the_parser() -> None:
         for british in (False, True):
             assert words_to_num(num_to_words(number, british=british), strict=True) == number
             ordinal = parse(num_to_words(number, ordinal=True, british=british), strict=True)
-            assert (ordinal.value, ordinal.kind) == (number, "ordinal")
+            assert (ordinal.value, ordinal.kind) == (Fraction(number), "ordinal")
 
 
 def test_oracle_fractions_parse_back_exactly() -> None:

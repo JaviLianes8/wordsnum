@@ -36,7 +36,15 @@ def _run(*args: str | Path, stdin: str | None = None) -> subprocess.CompletedPro
 def installed(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
     """Return the installed ``wordsnum`` script and the venv's python."""
     work = tmp_path_factory.mktemp("e2e")
-    build = [sys.executable, "-m", "build", "--wheel", "--outdir", work / "dist", ROOT]
+    build: list[str | Path] = [
+        sys.executable,
+        "-m",
+        "build",
+        "--wheel",
+        "--outdir",
+        work / "dist",
+        ROOT,
+    ]
     if importlib.util.find_spec("hatchling") is not None:
         build.append("--no-isolation")
     built = _run(*build)
@@ -69,7 +77,7 @@ def test_installed_script_reports_errors_on_stderr(installed: tuple[Path, Path])
     script, _ = installed
     failed = _run(script, "parse", "two", "banana")
     assert (failed.returncode, failed.stdout) == (1, "")
-    assert "banana" in failed.stderr
+    assert failed.stderr == "wordsnum: error: unexpected word at position 4\n"
     assert "examples:" in _run(script, "--help").stdout
 
 

@@ -101,3 +101,29 @@ def test_version_and_help(capsys) -> None:  # type: ignore[no-untyped-def]
     with pytest.raises(SystemExit):
         main(["--help"])
     assert "wordsnum parse two thousand and twenty-one" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("args", [("privatecommand",), ("parse", "--privateswitch")])
+def test_bad_arguments_are_not_echoed(
+    capsys: pytest.CaptureFixture[str], args: tuple[str, ...]
+) -> None:
+    with pytest.raises(SystemExit) as stop:
+        main(args)
+    out, err = capsys.readouterr()
+    assert stop.value.code == 1
+    assert not out
+    assert err.endswith("error: invalid arguments; use --help\n")
+    assert not any(
+        arg in err for arg in args if arg.startswith("private") or arg.startswith("--private")
+    )
+
+
+def test_large_decimal_requires_text_mode_for_exact_output(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    digits = "1" * 400
+    assert _run(capsys, monkeypatch, "parse", digits + ".5", "--exact") == (0, digits + ".5\n", "")
+    code, out, err = _run(capsys, monkeypatch, "parse", digits + ".5", "--exact", "--json")
+    assert (code, out) == (1, "")
+    assert "too large for a float" in err
+    assert digits not in err

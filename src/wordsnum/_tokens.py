@@ -19,7 +19,7 @@ _TOKEN = re.compile(
     re.IGNORECASE | re.ASCII,
 )
 _DIGITS = re.compile(r"-?[\d,]+(?:\.\d+)?", re.ASCII)
-# Longer digit runs are not numbers anyone writes, and Python refuses to convert them.
+# Bound conversions before parsing; separators count toward the token length.
 MAX_DIGITS = 1000
 _ORDINAL_DIGITS = re.compile(r"(\d+)(st|nd|rd|th)", re.ASCII)
 _LENIENT_GAP = re.compile(r"[\s,\-]*")
@@ -41,7 +41,11 @@ class Token:
         """The value of a plain digit token such as ``2,500`` or ``1.5``, else ``None``."""
         if len(self.word) > MAX_DIGITS or _DIGITS.fullmatch(self.word) is None:
             return None
-        return Fraction(self.word.replace(",", ""))
+        number = self.word.replace(",", "")
+        negative = number.startswith("-")
+        whole, _, digits = number.removeprefix("-").partition(".")
+        value = Fraction(_ascii_int(whole + digits), 10 ** len(digits))
+        return -value if negative else value
 
     @property
     def digit_ordinal(self) -> int | None:
@@ -49,7 +53,7 @@ class Token:
         match = _ORDINAL_DIGITS.fullmatch(self.word)
         if match is None or len(self.word) > MAX_DIGITS:
             return None
-        value = int(match.group(1))
+        value = _ascii_int(match.group(1))
         return value if match.group(2) == _suffix(value) else None
 
     @property
@@ -58,6 +62,14 @@ class Token:
         if self.word in VOCABULARY:
             return True
         return self.number is not None or self.digit_ordinal is not None
+
+
+def _ascii_int(digits: str) -> int:
+    result = 0
+    for start in range(0, len(digits), 9):
+        chunk = digits[start : start + 9]
+        result = result * 10 ** len(chunk) + int(chunk)
+    return result
 
 
 def _suffix(value: int) -> str:
@@ -91,13 +103,16 @@ def tokenize(text: str, *, strict: bool) -> list[Token]:
         if stray:
             start = text.index(stray[0])
             raise UnknownWordError(
-                f"unexpected text: {stray!r}", word=stray, start=start, end=len(text.rstrip())
+                f"unexpected text at position {start}",
+                word=stray,
+                start=start,
+                end=len(text.rstrip()),
             )
         raise WordsNumError("no number words found in the input")
     for token in tokens:
         if not token.known:
             raise UnknownWordError(
-                f"unexpected word: {token.raw!r} at position {token.start}",
+                f"unexpected word at position {token.start}",
                 word=token.raw,
                 start=token.start,
                 end=token.end,
@@ -112,7 +127,7 @@ def tokenize(text: str, *, strict: bool) -> list[Token]:
             if token.word in ARTICLES and following is not None:
                 article = "an" if following.word[0] in "aeiou" else "a"
                 if token.word != article:
-                    _misplaced(token, f"strict mode needs {article!r} before {following.raw!r}")
+                    _misplaced(token, f"strict mode needs {article!r} before the next word")
     return tokens
 
 
@@ -135,14 +150,14 @@ def _check_gap(text: str, left: Token, right: Token, *, strict: bool) -> None:
     if gap == ("-" if joins_tens else " "):
         return
     expected = "a hyphen" if joins_tens else "a single space"
-    _misplaced(right, f"strict mode needs {expected} before {right.raw!r}")
+    _misplaced(right, f"strict mode needs {expected} between these words")
 
 
 def _stray(gap: str, offset: int) -> NoReturn:
     stripped = gap.strip() or gap
     start = offset + gap.index(stripped)
     raise UnknownWordError(
-        f"unexpected text: {stripped!r} at position {start}",
+        f"unexpected text at position {start}",
         word=stripped,
         start=start,
         end=start + len(stripped),

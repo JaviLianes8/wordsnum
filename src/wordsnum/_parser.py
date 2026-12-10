@@ -22,10 +22,10 @@ def parse(text: str, *, strict: bool = False) -> ParsedNumber:
     Args:
         text: The number, such as ``"two thousand and twenty-one"``.
         strict: When ``False`` (the default) case, runs of whitespace, hyphens and
-            commas between words are tolerated. When ``True`` only the canonical
-            spelling is accepted: lowercase words, single spaces, a hyphen exactly
-            between a tens word and a unit word, and no commas between words. Neither
-            mode guesses misspelled words.
+            commas between words are tolerated. When ``True`` words must be lowercase with single
+            spaces or compound hyphens, and no commas between words. Valid variants
+            such as ``hundred``, ``negative five``, ``point five`` and ``2,500`` remain
+            accepted. Neither mode guesses misspelled words.
 
     Raises:
         UnknownWordError: A word is not a number word (``"banana"``, ``"fourty"``).
@@ -44,15 +44,16 @@ def parse(text: str, *, strict: bool = False) -> ParsedNumber:
 
 
 def words_to_num(text: str, *, strict: bool = False) -> int | float:
-    """Convert spelled-out English to an ``int``, or a ``float`` when it is not whole.
+    """Convert to an ``int`` or ``float`` according to the number's kind.
 
     Cardinals and ordinals return ``int`` (``"twenty-first"`` is 21). Decimals and
     fractions return ``float`` (``"three point one four"`` is 3.14, ``"a half"`` is
-    0.5). Use ``words_to_fraction`` or ``words_to_decimal`` for exact results.
+    0.5). Use ``words_to_fraction`` for exact results, or ``words_to_decimal`` for
+    exact terminating values.
 
     Args:
         text: The number, such as ``"one hundred and one"`` or ``"3 million"``.
-        strict: Accept only the canonical spelling; see ``parse``.
+        strict: Check spelling, spacing and separators; see ``parse``.
 
     Raises:
         WordsNumError: The text is not a valid number (see ``parse`` for subclasses).
