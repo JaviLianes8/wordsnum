@@ -9,7 +9,7 @@ from typing import Literal
 
 from ._cardinal import fail, parse_cardinal
 from ._errors import WordsNumError
-from ._tokens import Token
+from ._tokens import Token, _ascii_int
 from ._vocab import (
     AND,
     ARTICLES,
@@ -96,7 +96,7 @@ def _decimal(tokens: Sequence[Token]) -> Fraction:
             fail(tokens[point], "digits with a decimal point cannot be followed by 'point'")
         if tail and whole >= 1000:
             fail(tail[0], "a decimal with a scale word needs a whole part below a thousand")
-    return (whole + Fraction(int(digits), 10 ** len(digits))) * scale
+    return (whole + Fraction(_ascii_int(digits), 10 ** len(digits))) * scale
 
 
 def _fraction(tokens: Sequence[Token]) -> Fraction | None:

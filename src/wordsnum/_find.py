@@ -8,9 +8,8 @@ from ._errors import WordsNumError
 from ._forms import parse_tokens
 from ._result import ParsedNumber
 from ._tokens import Token, gap_ok, scan
-from ._vocab import COMPOUND_PLURALS, DENOMINATORS, ORDINALS, PLURAL_DENOMINATORS
 
-# No real number phrase is longer than this; the cap bounds the work on hostile input.
+# Keep the cost per starting token bounded, even for long decimals.
 _MAX_TOKENS = 160
 
 
@@ -59,12 +58,12 @@ def _matches(text: str, run: Sequence[Token]) -> list[ParsedNumber]:
     found: list[ParsedNumber] = []
     start = 0
     while start < len(run):
-        end = _window_end(run, start)
+        end = min(len(run), start + _MAX_TOKENS)
         while end > start:
             try:
                 value, kind = parse_tokens(run[start:end])
-            except WordsNumError as error:
-                end = _shorter(run, start, end, error)
+            except WordsNumError:
+                end -= 1
                 continue
             first, last = run[start], run[end - 1]
             found.append(
@@ -73,36 +72,3 @@ def _matches(text: str, run: Sequence[Token]) -> list[ParsedNumber]:
             break
         start = max(end, start + 1)
     return found
-
-
-def _shorter(run: Sequence[Token], start: int, end: int, error: WordsNumError) -> int:
-    """Pick the next, shorter candidate end after a failed parse.
-
-    Words after the offending one are dropped at once. The offending word itself is
-    kept for one more try, because as the last word it may read differently.
-    """
-    for index in range(start, end - 1):
-        if run[index].start == error.start:
-            return index + 1
-    return end - 1
-
-
-def _window_end(run: Sequence[Token], start: int) -> int:
-    """The furthest candidate end from ``start``.
-
-    Ordinals, denominators and digit ordinals can only be the last word of a number,
-    so a candidate never extends past the first of them. This keeps the scan linear
-    even on long runs of such words.
-    """
-    limit = min(len(run), start + _MAX_TOKENS)
-    for index in range(start, limit):
-        if _decides_form(run[index]):
-            return index + 1
-    return limit
-
-
-def _decides_form(token: Token) -> bool:
-    word = token.word
-    if word in ORDINALS or word in DENOMINATORS or word in PLURAL_DENOMINATORS:
-        return True
-    return word in COMPOUND_PLURALS or token.digit_ordinal is not None

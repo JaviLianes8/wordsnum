@@ -77,4 +77,5 @@ class ParsedNumber:
             return Decimal(value.numerator) / Decimal(value.denominator)
         places = max(twos, fives)
         scaled = value.numerator * 10**places // value.denominator
-        return Decimal(f"{scaled}E-{places}")
+        parts = Decimal(scaled).as_tuple()
+        return Decimal((parts.sign, parts.digits, -places))

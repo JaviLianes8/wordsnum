@@ -41,7 +41,11 @@ class Token:
         """The value of a plain digit token such as ``2,500`` or ``1.5``, else ``None``."""
         if len(self.word) > MAX_DIGITS or _DIGITS.fullmatch(self.word) is None:
             return None
-        return Fraction(self.word.replace(",", ""))
+        number = self.word.replace(",", "")
+        negative = number.startswith("-")
+        whole, _, digits = number.removeprefix("-").partition(".")
+        value = Fraction(_ascii_int(whole + digits), 10 ** len(digits))
+        return -value if negative else value
 
     @property
     def digit_ordinal(self) -> int | None:
@@ -49,7 +53,7 @@ class Token:
         match = _ORDINAL_DIGITS.fullmatch(self.word)
         if match is None or len(self.word) > MAX_DIGITS:
             return None
-        value = int(match.group(1))
+        value = _ascii_int(match.group(1))
         return value if match.group(2) == _suffix(value) else None
 
     @property
@@ -58,6 +62,14 @@ class Token:
         if self.word in VOCABULARY:
             return True
         return self.number is not None or self.digit_ordinal is not None
+
+
+def _ascii_int(digits: str) -> int:
+    result = 0
+    for start in range(0, len(digits), 9):
+        chunk = digits[start : start + 9]
+        result = result * 10 ** len(chunk) + int(chunk)
+    return result
 
 
 def _suffix(value: int) -> str:

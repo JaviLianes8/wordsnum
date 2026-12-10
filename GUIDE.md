@@ -10,9 +10,9 @@ it does not support.
 | `words_to_num(text, *, strict=False)` | `int` or `float` | Quick conversion |
 | `parse(text, *, strict=False)` | `ParsedNumber` | Exact value, kind and span |
 | `words_to_fraction(text, *, strict=False)` | `Fraction` | Exact rational value |
-| `words_to_decimal(text, *, strict=False)` | `Decimal` | Exact decimal value |
+| `words_to_decimal(text, *, strict=False)` | `Decimal` | Exact when terminating; otherwise context-rounded |
 | `find_numbers(text)` | `list[ParsedNumber]` | Every number inside free text |
-| `num_to_words(n, *, ordinal=False, british=False)` | `str` | Spell an integer |
+| `num_to_words(number, *, ordinal=False, british=False)` | `str` | Spell an integer |
 | `ParsedNumber` | dataclass | `value`, `kind`, `text`, `start`, `end`, `number`, `to_decimal()` |
 | `Kind` | `Literal` | `"cardinal"`, `"ordinal"`, `"decimal"`, `"fraction"` |
 | `WordsNumError` | exception | Base error, a `ValueError` |
@@ -55,6 +55,19 @@ are never negative.
 
 ## Decimals
 
+Coordinates and types can be used without converting through a float:
+
+```python
+from decimal import Decimal, localcontext
+from wordsnum import Kind, parse, words_to_decimal
+
+kind: Kind = parse("one point five").kind
+assert kind == "decimal"
+with localcontext() as context:
+    context.prec = 4
+    assert words_to_decimal("two thirds") == Decimal("0.6667")
+```
+
 `point` is followed by one-digit words (`zero` to `nine`, or `oh`):
 `three point one four`, `point five`, `one point oh five`. One final scale word may
 follow the digits when the whole part is below a thousand: `two point five million`.
@@ -77,8 +90,8 @@ A numerator followed by a denominator word:
 - `first` and `second` are not denominators on their own (`two seconds` is not 2/2).
 - Scale denominators read greedily as one numerator: `three hundred thousandths` is
   300/1000 and `three hundred and fifty thousandths` is 300 and 50/1000. Compound scale
-  denominators are not supported: `three hundred-thousandths` is also read as
-  300/1000, so write 3/100000 as a decimal (`zero point zero zero zero zero three`).
+  denominators are not supported: lenient mode reads `three hundred-thousandths`
+  as 300/1000 and strict mode rejects that spelling, so write 3/100000 as a decimal (`zero point zero zero zero zero three`).
 
 ## Signs and digits
 
@@ -102,7 +115,7 @@ Everything `num_to_words` writes passes strict mode. Grammatical variants such a
 `negative five`, `hundred`, `point five`, `2,500` or `twenty-five hundred` are valid in
 both modes. Neither mode corrects spelling.
 
-Spacing matters for compound denominators: `twenty-ninths` is a plural of 1/29 while
+Spacing matters for compound denominators: `two twenty-ninths` is 2/29 while
 `twenty ninths` is 20/9, and `three thirty-seconds` (3/32) needs its hyphen in both
 modes.
 
@@ -113,7 +126,8 @@ reading within a window of 160 tokens starting at each position. Longer phrases 
 produce several matches. Words that are also everyday words are reported as numbers:
 `no one` contains 1 and `just a second` contains the ordinal 2. A comma-separated list
 can merge when the words also form one number (`sixty, five, four` gives 65 and 4), and
-dotted strings such as version numbers are read as decimals. Filter by `kind` or by
+dotted strings such as version numbers can produce decimal-looking matches, not a
+version value. Filter by `kind` or by
 context when that matters. A decimal or fraction too large for a `float` makes
 `number` raise `WordsNumError`; `value` always holds the exact result.
 

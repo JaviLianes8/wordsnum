@@ -48,7 +48,8 @@ def words_to_num(text: str, *, strict: bool = False) -> int | float:
 
     Cardinals and ordinals return ``int`` (``"twenty-first"`` is 21). Decimals and
     fractions return ``float`` (``"three point one four"`` is 3.14, ``"a half"`` is
-    0.5). Use ``words_to_fraction`` or ``words_to_decimal`` for exact results.
+    0.5). Use ``words_to_fraction`` for exact results, or ``words_to_decimal`` for
+    exact terminating values.
 
     Args:
         text: The number, such as ``"one hundred and one"`` or ``"3 million"``.
