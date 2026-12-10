@@ -101,3 +101,18 @@ def test_version_and_help(capsys) -> None:  # type: ignore[no-untyped-def]
     with pytest.raises(SystemExit):
         main(["--help"])
     assert "wordsnum parse two thousand and twenty-one" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("args", [("privatecommand",), ("parse", "--privateswitch")])
+def test_bad_arguments_are_not_echoed(
+    capsys: pytest.CaptureFixture[str], args: tuple[str, ...]
+) -> None:
+    with pytest.raises(SystemExit) as stop:
+        main(args)
+    out, err = capsys.readouterr()
+    assert stop.value.code == 1
+    assert not out
+    assert err.endswith("error: invalid arguments; use --help\n")
+    assert not any(
+        arg in err for arg in args if arg.startswith("private") or arg.startswith("--private")
+    )

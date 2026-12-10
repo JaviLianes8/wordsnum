@@ -78,3 +78,12 @@ def test_negative_digits_keep_their_sign() -> None:
 
 def test_absurdly_long_digit_runs_and_non_ascii_digits_are_skipped() -> None:
     assert find_numbers("x " + "1" * 5000 + " y \u0663\u0664 z") == []
+
+
+def test_long_decimal_can_split_at_the_matching_window() -> None:
+    text = "point" + " one" * 159
+    assert [(m.kind, m.text) for m in find_numbers(text)] == [("decimal", text)]
+    assert [(m.kind, m.text) for m in find_numbers(text + " one")] == [
+        ("decimal", text),
+        ("cardinal", "one"),
+    ]

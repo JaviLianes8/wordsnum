@@ -19,7 +19,7 @@ _TOKEN = re.compile(
     re.IGNORECASE | re.ASCII,
 )
 _DIGITS = re.compile(r"-?[\d,]+(?:\.\d+)?", re.ASCII)
-# Longer digit runs are not numbers anyone writes, and Python refuses to convert them.
+# Bound conversions before parsing; separators count toward the token length.
 MAX_DIGITS = 1000
 _ORDINAL_DIGITS = re.compile(r"(\d+)(st|nd|rd|th)", re.ASCII)
 _LENIENT_GAP = re.compile(r"[\s,\-]*")

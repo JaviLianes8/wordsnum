@@ -20,7 +20,7 @@ def find_numbers(text: str) -> list[ParsedNumber]:
     Number words, digit groups (``"3"``, ``"2,500"``, ``"1.5"``, ``"21st"``) and their
     mixtures (``"3 million"``) are recognised, case-insensitively, when they are
     separated only by whitespace, hyphens or commas. Each match is the longest valid
-    reading starting at its first word, so ``"one, two, three"`` gives three numbers
+    reading within a 160-token window starting at its first word, so ``"one, two, three"`` gives three numbers
     while ``"one thousand, two hundred"`` gives one. ``start`` and ``end`` are offsets
     into ``text``.
 

@@ -32,9 +32,9 @@ Errors go to stderr and the exit status is 1.
 class _Parser(argparse.ArgumentParser):
     """An argument parser whose usage errors exit with status 1, like every other error."""
 
-    def error(self, message: str) -> NoReturn:
+    def error(self, _message: str) -> NoReturn:
         self.print_usage(sys.stderr)
-        self.exit(1, f"{self.prog}: error: {message}\n")
+        self.exit(1, f"{self.prog}: error: invalid arguments; use --help\n")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -51,7 +51,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "parse", help="parse one number (words as arguments, or one per stdin line)"
     )
     parse_cmd.add_argument("words", nargs="*", help="the number words; read stdin when omitted")
-    parse_cmd.add_argument("--strict", action="store_true", help="accept only canonical spelling")
+    parse_cmd.add_argument(
+        "--strict", action="store_true", help="check spelling, spacing and separators"
+    )
     _add_output_flags(parse_cmd)
 
     find_cmd = commands.add_parser("find", help="list every number in text read from stdin")

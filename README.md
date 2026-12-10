@@ -69,8 +69,9 @@ two directions round-trip.
 ### Strict and lenient
 
 By default case, extra spaces, hyphens and commas are tolerated. `strict=True` accepts
-only the canonical spelling (lowercase, single spaces, `twenty-one` hyphenated, no
-commas). Neither mode guesses typos: `"fourty"` is always an error.
+lowercase words and single spaces, with hyphens in compounds such as `twenty-one`.
+It also accepts valid variants such as `hundred`, `negative five`, `point five`, and
+well-formed digit groups such as `2,500`. Neither mode guesses typos: `"fourty"` is always an error.
 
 ### Errors that point at the problem
 

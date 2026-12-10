@@ -87,8 +87,8 @@ directly before leading digits is a sign too (`-5`, `-1.5 million`). Digit group
 words: `3 million`, `5 hundred`, `2,500`, `1 million two hundred`. A digit group after
 a scale must be below a thousand, and a digit decimal (`1.5`) may only start the
 number. Digits cannot follow a word inside a group (`twenty 5` and `one hundred 5` are
-rejected). Only ASCII digits are read, and runs longer than 1000 characters are not
-treated as numbers.
+rejected). Only ASCII digits are read, and numeric tokens longer than 1000 characters are not
+treated as numbers. The limit includes commas, signs, decimal points and ordinal suffixes.
 
 ## Strict and lenient
 
@@ -109,7 +109,8 @@ modes.
 ## Finding numbers in text
 
 `find_numbers` scans free text, case-insensitively, and returns the longest valid
-reading at each position. Words that are also everyday words are reported as numbers:
+reading within a window of 160 tokens starting at each position. Longer phrases can
+produce several matches. Words that are also everyday words are reported as numbers:
 `no one` contains 1 and `just a second` contains the ordinal 2. A comma-separated list
 can merge when the words also form one number (`sixty, five, four` gives 65 and 4), and
 dotted strings such as version numbers are read as decimals. Filter by `kind` or by

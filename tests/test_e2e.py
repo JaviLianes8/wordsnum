@@ -69,7 +69,7 @@ def test_installed_script_reports_errors_on_stderr(installed: tuple[Path, Path])
     script, _ = installed
     failed = _run(script, "parse", "two", "banana")
     assert (failed.returncode, failed.stdout) == (1, "")
-    assert "banana" in failed.stderr
+    assert failed.stderr == "wordsnum: error: unexpected word at position 4\n"
     assert "examples:" in _run(script, "--help").stdout
 
 
