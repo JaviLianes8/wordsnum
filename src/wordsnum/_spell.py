@@ -31,7 +31,7 @@ def num_to_words(number: int, *, ordinal: bool = False, british: bool = False) -
     'twenty-first'
     """
     if isinstance(number, bool) or not isinstance(number, int):
-        raise TypeError(f"num_to_words() needs an int, got {type(number).__name__}")
+        raise TypeError("num_to_words() needs an int")
     if abs(number) >= LARGEST_SCALE * 1000:
         raise ValueError("num_to_words() supports absolute values below 10**66")
     if number < 0 and ordinal:

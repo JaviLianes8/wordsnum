@@ -15,7 +15,7 @@ from ._vocab import AND, ARTICLES, HUNDRED, SCALES, TENS, UNITS
 def fail(token: Token, reason: str) -> NoReturn:
     """Raise a ``MisplacedWordError`` that points at ``token``."""
     raise MisplacedWordError(
-        f"{reason}: {token.raw!r} at position {token.start}",
+        f"{reason} at position {token.start}",
         word=token.raw,
         start=token.start,
         end=token.end,

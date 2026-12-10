@@ -120,7 +120,7 @@ def _run_say(args: argparse.Namespace) -> None:
     try:
         number = int(args.number.replace(",", "").replace("_", ""))
     except ValueError:
-        raise ValueError(f"not an integer: {args.number!r}") from None
+        raise ValueError("not an integer") from None
     print(num_to_words(number, ordinal=args.ordinal, british=args.british))
 
 

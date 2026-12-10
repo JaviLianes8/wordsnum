@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
+- Stabilize the English parser, exact conversions, source spans and integer speller.
+- Error messages no longer quote unrecognized input. Use the exception fields to inspect it.
+
 ## [0.2.0]
 
 - Replace the word-summing parser with a real grammar. Behaviour change: malformed

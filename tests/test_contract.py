@@ -149,8 +149,8 @@ def test_error_promises() -> None:
 def test_docstring_examples_run() -> None:
     import doctest
 
-    from wordsnum import _find, _parser, _spell
+    from wordsnum import _errors, _find, _parser, _result, _spell
 
-    for module in (_find, _parser, _spell):
+    for module in (_errors, _find, _parser, _result, _spell):
         failures, attempted = doctest.testmod(module)
         assert failures == 0 and attempted > 0, module.__name__

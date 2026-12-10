@@ -14,7 +14,7 @@ from ._parser import parse, words_to_decimal, words_to_fraction, words_to_num
 from ._result import ParsedNumber
 from ._spell import num_to_words
 
-__version__ = "0.2.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "Kind",

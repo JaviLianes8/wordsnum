@@ -14,6 +14,10 @@ from ._forms import Kind
 class ParsedNumber:
     """One parsed number with its exact value, its kind and where it was found.
 
+    >>> from wordsnum import parse
+    >>> parse('three quarters').number
+    0.75
+
     Attributes:
         value: The exact value as a ``Fraction`` (``"three point one four"`` is
             ``Fraction(157, 50)``, never a rounded float).
@@ -47,7 +51,7 @@ class ParsedNumber:
             return self.value.numerator / self.value.denominator
         except OverflowError:
             raise WordsNumError(
-                f"{self.text[:40]!r} is too large for a float; use words_to_fraction or "
+                "value is too large for a float; use words_to_fraction or "
                 "words_to_decimal for the exact value"
             ) from None
 

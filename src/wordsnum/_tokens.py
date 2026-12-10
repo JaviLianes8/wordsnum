@@ -91,13 +91,16 @@ def tokenize(text: str, *, strict: bool) -> list[Token]:
         if stray:
             start = text.index(stray[0])
             raise UnknownWordError(
-                f"unexpected text: {stray!r}", word=stray, start=start, end=len(text.rstrip())
+                f"unexpected text at position {start}",
+                word=stray,
+                start=start,
+                end=len(text.rstrip()),
             )
         raise WordsNumError("no number words found in the input")
     for token in tokens:
         if not token.known:
             raise UnknownWordError(
-                f"unexpected word: {token.raw!r} at position {token.start}",
+                f"unexpected word at position {token.start}",
                 word=token.raw,
                 start=token.start,
                 end=token.end,
@@ -112,7 +115,7 @@ def tokenize(text: str, *, strict: bool) -> list[Token]:
             if token.word in ARTICLES and following is not None:
                 article = "an" if following.word[0] in "aeiou" else "a"
                 if token.word != article:
-                    _misplaced(token, f"strict mode needs {article!r} before {following.raw!r}")
+                    _misplaced(token, f"strict mode needs {article!r} before the next word")
     return tokens
 
 
@@ -135,14 +138,14 @@ def _check_gap(text: str, left: Token, right: Token, *, strict: bool) -> None:
     if gap == ("-" if joins_tens else " "):
         return
     expected = "a hyphen" if joins_tens else "a single space"
-    _misplaced(right, f"strict mode needs {expected} before {right.raw!r}")
+    _misplaced(right, f"strict mode needs {expected} between these words")
 
 
 def _stray(gap: str, offset: int) -> NoReturn:
     stripped = gap.strip() or gap
     start = offset + gap.index(stripped)
     raise UnknownWordError(
-        f"unexpected text: {stripped!r} at position {start}",
+        f"unexpected text at position {start}",
         word=stripped,
         start=start,
         end=start + len(stripped),
