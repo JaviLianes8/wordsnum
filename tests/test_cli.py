@@ -116,3 +116,14 @@ def test_bad_arguments_are_not_echoed(
     assert not any(
         arg in err for arg in args if arg.startswith("private") or arg.startswith("--private")
     )
+
+
+def test_large_decimal_requires_text_mode_for_exact_output(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    digits = "1" * 400
+    assert _run(capsys, monkeypatch, "parse", digits + ".5", "--exact") == (0, digits + ".5\n", "")
+    code, out, err = _run(capsys, monkeypatch, "parse", digits + ".5", "--exact", "--json")
+    assert (code, out) == (1, "")
+    assert "too large for a float" in err
+    assert digits not in err

@@ -101,6 +101,9 @@ echo "I owe you twenty-one pounds" | wordsnum find
 wordsnum say 21 --ordinal                         # twenty-first
 ```
 
+With `--json`, decimals and fractions still need a numeric `value` that fits a finite
+float, even with `--exact`. Use `--exact` without `--json` for larger values.
+
 Run `wordsnum --help` for every option. Errors go to stderr with exit status 1.
 
 See [GUIDE.md](https://github.com/JaviLianes8/wordsnum/blob/main/GUIDE.md) for the full grammar and the list of unsupported forms.

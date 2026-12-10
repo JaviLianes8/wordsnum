@@ -140,3 +140,7 @@ wordsnum say NUMBER [--ordinal] [--british]
 Without words, `parse` reads one number per non-empty stdin line. `--exact` prints
 `3/4` and `1.1` instead of floats. Errors are printed to stderr and the exit status
 is 1.
+
+JSON records include both a numeric `value` and an `exact` string. For decimals
+and fractions, the numeric value must fit in a finite float even when you also pass
+`--exact`. To print a larger exact value, leave out `--json`.

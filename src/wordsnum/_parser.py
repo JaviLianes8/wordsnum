@@ -44,7 +44,7 @@ def parse(text: str, *, strict: bool = False) -> ParsedNumber:
 
 
 def words_to_num(text: str, *, strict: bool = False) -> int | float:
-    """Convert spelled-out English to an ``int``, or a ``float`` when it is not whole.
+    """Convert to an ``int`` or ``float`` according to the number's kind.
 
     Cardinals and ordinals return ``int`` (``"twenty-first"`` is 21). Decimals and
     fractions return ``float`` (``"three point one four"`` is 3.14, ``"a half"`` is
