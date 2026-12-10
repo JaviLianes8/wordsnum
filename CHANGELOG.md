@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 - Preserve large number parsing and command output under Python's minimum integer
   string conversion limit.
 - Error messages no longer quote unrecognized input. Use the exception fields to inspect it.
+- Exit with status 1 and no traceback when a downstream pipe closes while writing
+  standard output.
 
 ## [0.2.0]
 
