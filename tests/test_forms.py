@@ -78,7 +78,7 @@ def test_ordinals(text: str, expected: int | None) -> None:
     if expected is None:
         assert result.kind == "fraction"
         return
-    assert (result.value, result.kind, result.number) == (expected, "ordinal", expected)
+    assert (result.value, result.kind, result.number) == (Fraction(expected), "ordinal", expected)
 
 
 @pytest.mark.parametrize("text", ["11st", "2th", "21th", "13rd"])

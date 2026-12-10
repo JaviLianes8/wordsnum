@@ -36,7 +36,7 @@ def _run(*args: str | Path, stdin: str | None = None) -> subprocess.CompletedPro
 def installed(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
     """Return the installed ``wordsnum`` script and the venv's python."""
     work = tmp_path_factory.mktemp("e2e")
-    build = [sys.executable, "-m", "build", "--wheel", "--outdir", work / "dist", ROOT]
+    build: list[str | Path] = [sys.executable, "-m", "build", "--wheel", "--outdir", work / "dist", ROOT]
     if importlib.util.find_spec("hatchling") is not None:
         build.append("--no-isolation")
     built = _run(*build)
